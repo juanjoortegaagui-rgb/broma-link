@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alerta del sistema</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: Arial, Helvetica, sans-serif;
+    background: #050000;
+    color: white;
+}
+
+body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#pantalla {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 20px;
+    transition: all 0.2s;
+}
+
+#titulo {
+    font-size: clamp(35px, 10vw, 75px);
+    font-weight: 900;
+    color: red;
+    text-shadow: 0 0 25px red;
+    transition: transform 0.5s, font-size 0.5s;
+}
+
+#mensaje {
+    font-size: clamp(18px, 5vw, 30px);
+    font-weight: bold;
+    margin: 25px;
+    transition: transform 0.5s;
+}
+
+#estado {
+    font-family: monospace;
+    font-size: 18px;
+    min-height: 30px;
+}
+
+#barra {
+    width: min(90%, 600px);
+    height: 25px;
+    border: 2px solid white;
+    border-radius: 20px;
+    overflow: hidden;
+    margin: 20px;
+}
+
+#progreso {
+    width: 0%;
+    height: 100%;
+    background: white;
+    transition: width 0.4s;
+}
+
+button {
+    padding: 16px 25px;
+    border: none;
+    border-radius: 12px;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 8px;
+}
+
+#iniciar {
+    background: white;
+    color: black;
+}
+
+#detener {
+    display: none;
+    background: #ff2222;
+    color: white;
+}
+
+#final {
+    display: none;
+}
+
+#final h1 {
+    font-size: clamp(35px, 10vw, 70px);
+}
+
+.parpadeo {
+    animation: parpadear 0.25s infinite alternate;
+}
+
+.invertido {
+    filter: invert(1);
+}
+
+@keyframes parpadear {
+    from {
+        background: #050000;
+    }
+
+    to {
+        background: #ffffff;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div id="pantalla">
+
+    <div id="inicio">
+
+        <div id="titulo">
+            ⚠️ ALERTA DEL SISTEMA ⚠️
+        </div>
+
+        <div id="mensaje">
+            Pulsa para iniciar el diagnóstico.
+        </div>
+
+        <button id="iniciar">
+            INICIAR DIAGNÓSTICO
+        </button>
+
+    </div>
+
+
+    <div id="broma" style="display:none;">
+
+        <div id="tituloBroma">
+            🚨 ALERTA CRÍTICA 🚨
+        </div>
+
+        <div id="mensaje">
+            NO APAGUES EL DISPOSITIVO
+        </div>
+
+        <div id="barra">
+            <div id="progreso"></div>
+        </div>
+
+        <div id="estado">
+            Iniciando diagnóstico...
+        </div>
+
+        <div id="temporizador">
+            Tiempo restante: 10:00
+        </div>
+
+        <button id="detener">
+            🛑 DETENER BROMA
+        </button>
+
+    </div>
+
+
+    <div id="final">
+
+        <h1>
+            😂 ¡TE LA CREÍSTE!
+        </h1>
+
+        <h2>
+            Para que aprendas a no abrir links que no debes 💀
+        </h2>
+
+        <p>
+            Tu teléfono está completamente bien.
+        </p>
+
+    </div>
+
+</div>
+
+
+<script>
+
+const inicio = document.getElementById("inicio");
+const broma = document.getElementById("broma");
+const final = document.getElementById("final");
+
+const iniciar = document.getElementById("iniciar");
+const detener = document.getElementById("detener");
+
+const titulo = document.getElementById("tituloBroma");
+const mensaje = document.querySelector("#broma #mensaje");
+const estado = document.getElementById("estado");
+const progreso = document.getElementById("progreso");
+const temporizador = document.getElementById("temporizador");
+
+let audio = null;
+let intervalo = null;
+let segundos = 600;
+let ejecutando = false;
+let invertido = false;
+
+
+/* =========================
+   CREAR SONIDO DE ALARMA
+========================= */
+
+function alarma() {
+
+    if (!audio) return;
+
+    const oscilador = audio.createOscillator();
+    const volumen = audio.createGain();
+
+    oscilador.type = "square";
+
+    oscilador.frequency.value =
+        Math.random() > 0.5 ? 1000 : 600;
+
+    volumen.gain.value = 0.12;
+
+    oscilador.connect(volumen);
+    volumen.connect(audio.destination);
+
+    oscilador.start();
+
+    setTimeout(() => {
+        oscilador.stop();
+    }, 300);
+}
+
+
+/* =========================
+   VIBRACIÓN
+========================= */
+
+function vibrar() {
+
+    if (navigator.vibrate) {
+
+        navigator.vibrate([
+            150,
+            80,
+            150
+        ]);
+
+    }
+}
+
+
+/* =========================
+   FORMATO DEL TIEMPO
+========================= */
+
+function mostrarTiempo() {
+
+    let minutos =
+        Math.floor(segundos / 60);
+
+    let segundosRestantes =
+        segundos % 60;
+
+    minutos =
+        minutos.toString().padStart(2, "0");
+
+    segundosRestantes =
+        segundosRestantes
+        .toString()
+        .padStart(2, "0");
+
+    temporizador.textContent =
+        "Tiempo restante: "
+        + minutos
+        + ":"
+        + segundosRestantes;
+}
+
+
+/* =========================
+   INICIAR BROMA
+========================= */
+
+iniciar.onclick = async function() {
+
+    ejecutando = true;
+
+    inicio.style.display = "none";
+    broma.style.display = "block";
+    detener.style.display = "inline-block";
+
+    segundos = 600;
+
+    mostrarTiempo();
+
+
+    /* Activar audio */
+
+    audio = new (
+        window.AudioContext ||
+        window.webkitAudioContext
+    )();
+
+    if (audio.state === "suspended") {
+        await audio.resume();
+    }
+
+
+    document.body.classList.add(
+        "parpadeo"
+    );
+
+
+    let porcentaje = 0;
+
+    const mensajes = [
+
+        "Escaneando dispositivo...",
+
+        "Analizando aplicaciones...",
+
+        "Buscando actividad sospechosa...",
+
+        "Analizando almacenamiento...",
+
+        "Verificando archivos...",
+
+        "Analizando conexiones...",
+
+        "⚠️ Actividad sospechosa detectada",
+
+        "⚠️ Amenaza detectada",
+
+        "⚠️ 47 amenazas encontradas",
+
+        "Acceso no autorizado detectado",
+
+        "Preparando informe de seguridad..."
+
+    ];
+
+
+    intervalo = setInterval(function() {
+
+        if (!ejecutando) return;
+
+
+        /* Tiempo */
+
+        segundos--;
+
+        mostrarTiempo();
+
+
+        /* Barra */
+
+        porcentaje +=
+            Math.random() * 2;
+
+        if (porcentaje > 100) {
+            porcentaje = 100;
+        }
+
+        progreso.style.width =
+            porcentaje + "%";
+
+
+        /* Mensajes */
+
+        let indice =
+            Math.floor(
+                porcentaje /
+                (100 / mensajes.length)
+            );
+
+        if (indice >= mensajes.length) {
+            indice = mensajes.length - 1;
+        }
+
+        estado.textContent =
+            mensajes[indice];
+
+
+        /* Sonido */
+
+        alarma();
+
+        vibrar();
+
+
+        /* Texto gigante */
+
+        let escala =
+            1 +
+            Math.sin(Date.now() / 500) * 0.2;
+
+        titulo.style.transform =
+            "scale(" + escala + ")";
+
+
+        /* Cambiar colores visualmente */
+
+        if (Math.random() > 0.75) {
+
+            invertido = !invertido;
+
+            if (invertido) {
+
+                document.body.classList.add(
+                    "invertido"
+                );
+
+            } else {
+
+                document.body.classList.remove(
+                    "invertido"
+                );
+
+            }
+
+        }
+
+
+        /* TERMINAR DESPUÉS DE 10 MINUTOS */
+
+        if (segundos <= 0) {
+
+            terminarBroma();
+
+        }
+
+    }, 1000);
+
+};
+
+
+/* =========================
+   DETENER
+========================= */
+
+detener.onclick = function() {
+
+    terminarBroma();
+
+};
+
+
+/* =========================
+   FINALIZAR
+========================= */
+
+function terminarBroma() {
+
+    ejecutando = false;
+
+    clearInterval(intervalo);
+
+    document.body.classList.remove(
+        "parpadeo"
+    );
+
+    document.body.classList.remove(
+        "invertido"
+    );
+
+
+    if (audio) {
+
+        audio.close()
+            .catch(() => {});
+
+        audio = null;
+
+    }
+
+
+    broma.style.display = "none";
+
+    final.style.display = "block";
+
+
+    /* Después de unos segundos */
+
+    setTimeout(function() {
+
+        final.style.display = "none";
+
+        inicio.style.display = "block";
+
+        progreso.style.width = "0%";
+
+        estado.textContent =
+            "Sistema en espera...";
+
+    }, 7000);
+
+}
+
+</script>
+
+</body>
+</html>
